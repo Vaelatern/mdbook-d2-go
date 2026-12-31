@@ -19,7 +19,6 @@ import (
 	"github.com/d2lang/d2/d2layouts/d2talalayout"
 	"github.com/d2lang/d2/d2lib"
 	"github.com/d2lang/d2/d2renderers/d2svg"
-	d2log "github.com/d2lang/d2/lib/log"
 	"github.com/d2lang/d2/lib/textmeasure"
 )
 
@@ -72,7 +71,10 @@ func generateSvgFromD2(config Config, graph string) ([]byte, error) {
 		return nil, err
 	}
 
-	defaultLayout := "elk"
+	layout := config.Config.Preprocessor.D2_Go.Layout
+	if layout == "" {
+		layout = "elk"
+	}
 
 	layoutResolver := func(engine string) (d2graph.LayoutGraph, error) {
 		if strings.EqualFold(engine, "elk") {
@@ -84,25 +86,19 @@ func generateSvgFromD2(config Config, graph string) ([]byte, error) {
 		return d2dagrelayout.DefaultLayout, nil
 	}
 
-	var padding_default int64 = d2svg.DEFAULT_PADDING
 	var theme_id int64 = config.Config.Preprocessor.D2_Go.ThemeId
 
-	render_opts := d2svg.RenderOpts{
-		Pad:     &padding_default,
-		ThemeID: &theme_id,
-	}
-	ctx := d2log.WithDefault(context.Background())
-
-	diagram, _, err := d2lib.Compile(ctx, graph, &d2lib.CompileOptions{
-		Layout:         &defaultLayout,
+	diagram, _, err := d2lib.Compile(context.Background(), graph, &d2lib.CompileOptions{
+		Layout:         &layout,
 		LayoutResolver: layoutResolver,
 		Ruler:          ruler,
-	}, &render_opts)
+		ThemeID:        &theme_id,
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	out, err := d2svg.Render(diagram, &render_opts)
+	out, err := d2svg.Render(diagram, nil)
 	if err != nil {
 		return nil, err
 	}
